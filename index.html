@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snakes &amp; Ladders: The Compliance Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root { --navy:#1f2a52; --navy2:#2a3a6e; --navy3:#17203f; --teal:#00bec7; --tealD:#00959c; --light:#d2f0f0; --grey:#abb5bf; --white:#ffffff; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { height:100%; }
+body { font-family:'Inter',sans-serif; background:var(--navy3); color:var(--white); display:flex; flex-direction:column; min-height:100vh; }
+button { font-family:inherit; cursor:pointer; border:none; }
+.hidden { display:none !important; }
+
+header { flex:none; background:var(--navy); border-bottom:3px solid var(--teal); padding:10px 20px; }
+.hwrap { max-width:1280px; margin:0 auto; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.pill { background:rgba(0,190,199,.18); border:1px solid rgba(0,190,199,.5); color:var(--light); font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; padding:4px 10px; border-radius:999px; }
+h1 { font-size:19px; font-weight:900; }
+h1 span { color:var(--teal); }
+
+main { flex:1; min-height:0; width:100%; max-width:1280px; margin:0 auto; padding:16px 20px; display:flex; }
+.screen { flex:1; min-height:0; display:flex; gap:20px; animation:rise .35s ease-out; }
+@keyframes rise { from { opacity:0; transform:translateY(8px); } }
+
+/* Setup */
+#s-setup { align-items:center; justify-content:center; }
+.intro { width:100%; max-width:900px; background:var(--navy); border:1px solid rgba(171,181,191,.2); border-radius:24px; padding:36px 40px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:14px; }
+.eyebrow { font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--teal); }
+.big { font-size:44px; font-weight:900; line-height:1.05; letter-spacing:-.02em; }
+.big em { font-style:normal; color:var(--teal); white-space:nowrap; }
+.lead { font-size:17px; color:var(--light); }
+.legend-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; width:100%; margin:8px 0; }
+.lg { background:rgba(210,240,240,.08); border-radius:14px; padding:14px 10px; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.lg svg { width:44px; height:44px; margin-bottom:4px; }
+.lg b { font-size:14px; }
+.lg span { font-size:12px; color:var(--grey); }
+.start-row { display:flex; align-items:center; gap:12px; width:100%; }
+.teams-lbl { font-size:13px; font-weight:800; color:var(--light); }
+.teams-pick { display:flex; gap:6px; }
+.tp { width:46px; height:46px; border-radius:12px; background:var(--navy2); color:var(--white); font-weight:900; font-size:17px; border:2px solid transparent; }
+.tp.on { background:var(--teal); color:var(--navy); border-color:var(--light); }
+.go { flex:1; background:var(--teal); color:var(--navy); font-weight:900; font-size:18px; padding:14px; border-radius:14px; box-shadow:0 6px 0 var(--tealD); transition:transform .15s; }
+.go:hover { transform:translateY(-2px); }
+.go:active { transform:translateY(4px); box-shadow:none; }
+
+/* Game */
+.board-wrap { flex:1.45; min-width:0; display:flex; align-items:center; justify-content:center; }
+.board { position:relative; width:100%; max-width:calc((100vh - 120px) * 1.2); aspect-ratio:6/5; border-radius:18px; overflow:hidden; border:4px solid var(--teal); box-shadow:0 0 0 6px var(--navy), 0 20px 50px rgba(0,0,0,.4); }
+.grid { position:absolute; inset:0; display:grid; grid-template-columns:repeat(6,1fr); grid-template-rows:repeat(5,1fr); }
+.cell { position:relative; display:flex; align-items:flex-start; justify-content:flex-start; padding:6px 8px; }
+.cell.a { background:var(--navy); }
+.cell.b { background:var(--navy2); }
+.cell.card { background:var(--light); }
+.cell.finish { background:var(--teal); }
+.cell .num { font-size:13px; font-weight:900; color:rgba(210,240,240,.75); }
+.cell.card .num, .cell.finish .num { color:var(--navy); }
+.cell .tag { position:absolute; bottom:6px; left:0; right:0; text-align:center; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--grey); }
+.cell.card .tag { color:var(--navy); }
+.cell.finish .tag { color:var(--navy); font-size:12px; }
+.cell .ico { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+.cell .ico svg { width:38%; height:38%; }
+.overlay-svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.token { position:absolute; width:5.4%; aspect-ratio:1; border-radius:50%; border:3px solid var(--navy3); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:13px; color:var(--navy); transform:translate(-50%,-50%); transition:left .22s ease, top .22s ease; box-shadow:0 4px 10px rgba(0,0,0,.45); z-index:5; }
+.token.slide { transition:left .9s cubic-bezier(.4,0,.2,1), top .9s cubic-bezier(.4,0,.2,1); }
+.token.active { animation:bob 1s ease-in-out infinite; z-index:6; }
+@keyframes bob { 50% { transform:translate(-50%,-62%); } }
+
+.side { flex:1; min-width:300px; display:flex; flex-direction:column; gap:14px; min-height:0; }
+.card-box { background:var(--navy); border:1px solid rgba(171,181,191,.2); border-radius:18px; padding:18px; }
+.card-box h3 { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.12em; color:var(--teal); margin-bottom:10px; }
+.turn { display:flex; align-items:center; gap:14px; }
+.turn-name { font-size:22px; font-weight:900; }
+.dice-row { display:flex; align-items:center; gap:16px; margin-top:14px; }
+.die { width:84px; height:84px; background:var(--white); border-radius:18px; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); padding:12px; box-shadow:0 6px 0 var(--grey); flex:none; }
+.die.rolling { animation:shake .6s ease; }
+@keyframes shake { 20% { transform:rotate(-18deg) scale(1.08); } 40% { transform:rotate(14deg); } 60% { transform:rotate(-10deg) scale(1.05); } 80% { transform:rotate(6deg); } }
+.pip { width:14px; height:14px; border-radius:50%; background:var(--navy); align-self:center; justify-self:center; visibility:hidden; }
+.pip.on { visibility:visible; }
+.roll { flex:1; background:var(--teal); color:var(--navy); font-weight:900; font-size:20px; padding:22px 0; border-radius:16px; box-shadow:0 6px 0 var(--tealD); transition:transform .15s; }
+.roll:hover:not(:disabled) { transform:translateY(-2px); }
+.roll:active:not(:disabled) { transform:translateY(4px); box-shadow:none; }
+.roll:disabled { opacity:.4; cursor:not-allowed; }
+.team-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; margin-bottom:6px; background:rgba(210,240,240,.06); }
+.team-row.now { background:rgba(0,190,199,.2); outline:2px solid var(--teal); }
+.dot { width:26px; height:26px; border-radius:50%; border:3px solid var(--navy3); flex:none; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; color:var(--navy); }
+.team-row .nm { flex:1; font-weight:800; font-size:14px; }
+.team-row .sq { font-size:13px; font-weight:700; color:var(--light); }
+.lives { display:flex; gap:3px; }
+.life { width:12px; height:12px; border-radius:50%; background:var(--teal); }
+.life.used { background:rgba(171,181,191,.3); }
+.log { flex:1; min-height:0; overflow-y:auto; font-size:13px; line-height:1.5; color:var(--light); display:flex; flex-direction:column; gap:6px; }
+.log div { padding:6px 10px; border-radius:8px; background:rgba(210,240,240,.06); }
+.log div:first-child { background:rgba(0,190,199,.18); color:var(--white); font-weight:600; }
+
+/* Modals */
+.modal { position:fixed; inset:0; background:rgba(23,32,63,.85); display:flex; align-items:center; justify-content:center; z-index:50; padding:20px; animation:fade .2s; }
+@keyframes fade { from { opacity:0; } }
+.mcard { width:100%; max-width:600px; max-height:92vh; overflow-y:auto; border-radius:22px; background:var(--white); color:var(--navy); animation:flip .5s cubic-bezier(.2,1.3,.4,1); transform-origin:center; }
+@keyframes flip { from { transform:perspective(900px) rotateY(90deg) scale(.9); opacity:0; } }
+.mhead { padding:18px 24px; display:flex; justify-content:space-between; align-items:center; }
+.mhead.navy { background:var(--navy); color:var(--white); }
+.mhead.teal { background:var(--teal); color:var(--navy); }
+.mhead.grey { background:var(--grey); color:var(--navy); }
+.mhead .k { font-size:12px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; }
+.mhead .who { font-size:13px; font-weight:800; }
+.mbody { padding:22px 24px; display:flex; flex-direction:column; gap:14px; }
+.m-area { font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--tealD); }
+.m-title { font-size:22px; font-weight:900; line-height:1.2; }
+.kpi { background:var(--navy); color:var(--white); border-radius:16px; padding:18px; text-align:center; }
+.kpi-v { font-size:54px; font-weight:900; letter-spacing:-.03em; line-height:1; }
+.kpi-l { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--grey); margin-top:6px; }
+.kpi-t { display:inline-block; margin-top:10px; background:var(--teal); color:var(--navy); font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px; }
+.m-ctx { font-size:15px; line-height:1.6; }
+.who-line { font-size:13px; font-weight:700; color:var(--navy2); margin-top:-8px; }
+.prompt-box { background:var(--navy); color:var(--light); border-radius:14px; padding:14px 16px; font-family:Consolas, 'Courier New', monospace; font-size:13.5px; line-height:1.55; border-left:5px solid var(--teal); }
+.prompt-box span { display:block; font-family:'Inter',sans-serif; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:var(--teal); margin-bottom:6px; }
+.human { background:var(--light); border-radius:14px; padding:12px 14px; animation:rise .3s; }
+.human .hw { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--navy2); margin-bottom:4px; }
+.human .hq { font-size:14px; font-style:italic; line-height:1.5; }
+.ask { background:transparent; border:2px dashed var(--grey); color:var(--navy); border-radius:12px; padding:10px; font-weight:800; font-size:13px; }
+.ask:hover:not(:disabled) { border-color:var(--teal); }
+.ask:disabled { opacity:.4; cursor:not-allowed; }
+.choices { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.ch { padding:16px 10px; border-radius:14px; font-weight:900; font-size:16px; line-height:1.2; transition:transform .15s; }
+.ch small { display:block; font-size:11px; font-weight:600; margin-top:4px; opacity:.85; }
+.ch-cel { background:var(--navy); color:var(--white); box-shadow:0 5px 0 var(--navy3); }
+.ch-inv { background:var(--teal); color:var(--navy); box-shadow:0 5px 0 var(--tealD); }
+.ch:hover { transform:translateY(-2px); }
+.res-big { font-size:26px; font-weight:900; letter-spacing:-.02em; }
+.res-move { font-size:14px; font-weight:800; margin-top:2px; }
+.blk { border-radius:12px; padding:14px 16px; }
+.blk .lb { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.1em; margin-bottom:4px; }
+.blk p { font-size:15px; line-height:1.55; }
+.blk-real { background:var(--light); }
+.blk-real .lb { color:var(--navy2); }
+.blk-ask { background:var(--navy); color:var(--white); }
+.blk-ask .lb { color:var(--teal); }
+.blk-ask p { font-style:italic; }
+.blk-talk { border:2px solid var(--teal); }
+.blk-talk .lb { color:var(--tealD); }
+.blk-talk ul { padding-left:18px; display:flex; flex-direction:column; gap:6px; }
+.blk-talk li { font-size:14px; line-height:1.5; }
+.probe { background:var(--light); border-radius:12px; padding:10px 14px; font-size:14px; font-weight:700; line-height:1.45; }
+.probe span { display:block; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:var(--tealD); margin-bottom:2px; }
+.ok { background:var(--navy); color:var(--white); font-weight:900; font-size:15px; padding:14px; border-radius:12px; box-shadow:0 5px 0 var(--grey); }
+.event-ico { width:90px; height:90px; margin:0 auto; }
+.center { text-align:center; }
+
+/* Win */
+.win-l { flex:1; background:var(--teal); color:var(--navy); border-radius:20px; padding:30px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; overflow-y:auto; }
+.trophy { width:130px; height:130px; border-radius:50%; background:var(--navy); border:6px solid var(--light); box-shadow:0 0 0 6px var(--navy); display:flex; align-items:center; justify-content:center; animation:spin .8s cubic-bezier(.2,1.4,.4,1); }
+.trophy svg { width:64px; height:64px; color:var(--teal); }
+@keyframes spin { from { transform:rotate(-180deg) scale(.3); opacity:0; } }
+.win-name { font-size:34px; font-weight:900; letter-spacing:-.02em; }
+.win-sub { font-size:15px; font-weight:700; }
+.reflect { width:100%; background:var(--navy); color:var(--white); border-radius:14px; padding:14px; text-align:left; margin-top:6px; }
+.reflect label { font-size:13px; font-weight:800; display:block; margin-bottom:8px; color:var(--light); }
+.reflect textarea { width:100%; border:none; border-radius:10px; padding:10px; font-family:inherit; font-size:14px; color:var(--navy); resize:none; }
+.again { background:var(--navy); color:var(--white); font-weight:900; padding:13px; border-radius:12px; width:100%; margin-top:6px; }
+.win-r { flex:1.2; background:var(--navy); border:1px solid rgba(171,181,191,.2); border-radius:20px; padding:26px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+.win-r h3 { font-size:22px; font-weight:900; }
+.tk { display:flex; gap:14px; background:rgba(210,240,240,.08); border-radius:12px; padding:14px; }
+.tk-n { width:32px; height:32px; border-radius:50%; background:var(--teal); color:var(--navy); font-weight:900; display:flex; align-items:center; justify-content:center; flex:none; }
+.tk p { font-size:14px; line-height:1.55; color:var(--light); }
+.tk b { color:var(--white); }
+.tk-cp { background:var(--light); color:var(--navy); border-radius:12px; padding:14px; font-size:14px; line-height:1.55; }
+
+footer { flex:none; height:14px; background:var(--navy); overflow:hidden; }
+footer svg { width:100%; height:100%; display:block; }
+#confetti { position:fixed; inset:0; pointer-events:none; z-index:60; }
+
+@media (min-width:1024px) { body { height:100vh; overflow:hidden; } }
+@media (max-width:1023px) { .screen { flex-direction:column; } .big { font-size:30px; } .legend-row { grid-template-columns:repeat(2,1fr); } .start-row { flex-wrap:wrap; justify-content:center; } .board { max-width:100%; } .side { min-width:0; } }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="hwrap">
+        <span class="pill">Board Game</span>
+        <h1>Snakes <span>&amp;</span> Ladders: The Compliance Edition</h1>
+    </div>
+</header>
+
+<main>
+    <!-- SETUP -->
+    <section class="screen" id="s-setup">
+        <div class="intro">
+            <div class="eyebrow">Copilot and compliance</div>
+            <div class="big">Copilot drafts. <em>You decide.</em></div>
+            <p class="lead">Race to square 30. Used well, Copilot is a ladder. Used carelessly, it's a snake.</p>
+            <div class="legend-row">
+                <div class="lg"><svg viewBox="0 0 46 46"><rect width="46" height="46" rx="10" fill="#d2f0f0"/><path d="M23 8l3.6 9.4L36 21l-9.4 3.6L23 34l-3.6-9.4L10 21l9.4-3.6z" fill="#1f2a52"/><circle cx="35" cy="10" r="3" fill="#00bec7"/></svg><b>Copilot Cards</b><span>Good practice or risk?</span></div>
+                <div class="lg"><svg viewBox="0 0 46 46"><rect width="46" height="46" rx="10" fill="#2a3a6e"/><line x1="15" y1="38" x2="15" y2="8" stroke="#00bec7" stroke-width="4"/><line x1="31" y1="38" x2="31" y2="8" stroke="#00bec7" stroke-width="4"/><line x1="15" y1="16" x2="31" y2="16" stroke="#00bec7" stroke-width="3"/><line x1="15" y1="24" x2="31" y2="24" stroke="#00bec7" stroke-width="3"/><line x1="15" y1="32" x2="31" y2="32" stroke="#00bec7" stroke-width="3"/></svg><b>Ladders</b><span>Audit-ready habits</span></div>
+                <div class="lg"><svg viewBox="0 0 46 46"><rect width="46" height="46" rx="10" fill="#2a3a6e"/><path d="M12 10 C 40 14, 6 30, 34 38" fill="none" stroke="#abb5bf" stroke-width="6" stroke-linecap="round"/><circle cx="12" cy="10" r="6" fill="#abb5bf"/><circle cx="10" cy="9" r="1.5" fill="#1f2a52"/></svg><b>Snakes</b><span>Compliance traps</span></div>
+                <div class="lg"><svg viewBox="0 0 46 46"><rect width="46" height="46" rx="10" fill="#00bec7"/><circle cx="23" cy="17" r="7" fill="#1f2a52"/><path d="M10 38 a13 11 0 0 1 26 0z" fill="#1f2a52"/></svg><b>Ask an Expert</b><span>2 lifelines per team</span></div>
+            </div>
+            <div class="start-row">
+                <span class="teams-lbl">Teams:</span>
+                <div class="teams-pick" id="teams-pick"></div>
+                <button class="go" onclick="startGame()">Start the Game</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- GAME -->
+    <section class="screen hidden" id="s-game">
+        <div class="board-wrap">
+            <div class="board" id="board">
+                <div class="grid" id="grid"></div>
+                <svg class="overlay-svg" id="overlay-svg" viewBox="0 0 600 500" preserveAspectRatio="none"></svg>
+                <div id="tokens"></div>
+            </div>
+        </div>
+        <div class="side">
+            <div class="card-box">
+                <h3>Your Turn</h3>
+                <div class="turn"><div class="dot" id="turn-dot"></div><div class="turn-name" id="turn-name"></div></div>
+                <div class="dice-row">
+                    <div class="die" id="die"></div>
+                    <button class="roll" id="roll-btn" onclick="rollDice()">Roll the Dice</button>
+                </div>
+            </div>
+            <div class="card-box">
+                <h3>Teams</h3>
+                <div id="team-list"></div>
+            </div>
+            <div class="card-box" style="flex:1;min-height:0;display:flex;flex-direction:column;">
+                <h3>Game Log</h3>
+                <div class="log" id="log"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- WIN -->
+    <section class="screen hidden" id="s-win">
+        <div class="win-l">
+            <div class="trophy"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM17 6h3v2a3 3 0 01-3 3M7 6H4v2a3 3 0 003 3"/></svg></div>
+            <div class="eyebrow" style="color:var(--navy)">Audit-Ready Champions</div>
+            <div class="win-name" id="win-name"></div>
+            <div class="win-sub" id="win-sub"></div>
+            <div class="reflect">
+                <label for="reflection">Which compliance task could Copilot help you with this term, and how will you check its work?</label>
+                <textarea id="reflection" rows="3" placeholder="Jot down one example from your own work..."></textarea>
+            </div>
+            <button class="again" onclick="showSetup()">Play Again</button>
+        </div>
+        <div class="win-r">
+            <div class="eyebrow">Key Takeaways: Copilot and Compliance</div>
+            <h3>Copilot drafts. You decide.</h3>
+            <div class="tk"><div class="tk-n">1</div><p><b>Give Copilot the source.</b> Paste the current unit from training.gov.au, the college template or the policy. Don't rely on what Copilot "knows".</p></div>
+            <div class="tk"><div class="tk-n">2</div><p><b>The judgement stays with you.</b> Copilot can draft feedback, mapping and notices. Competency decisions, marks and malpractice findings are made by qualified staff.</p></div>
+            <div class="tk"><div class="tk-n">3</div><p><b>Protect student information.</b> Use the college's approved Copilot with your work login, never a free public chatbot. Describe the need, not the student.</p></div>
+            <div class="tk"><div class="tk-n">4</div><p><b>Evidence must be real.</b> Copilot can write up what you did. It can never invent what you didn't.</p></div>
+            <div class="tk-cp"><b>Before anything goes on file:</b> check Copilot's work against the source. If it wouldn't stand up in an audit, it doesn't go in.</div>
+        </div>
+    </section>
+</main>
+
+<!-- MODAL -->
+<div class="modal hidden" id="modal"><div class="mcard" id="mcard"></div></div>
+<canvas id="confetti"></canvas>
+
+<footer>
+    <svg viewBox="0 0 1440 24" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,24 L1440,24 L1440,0 Z" fill="#d2f0f0" opacity="0.35"/>
+        <path d="M0,24 L1440,24 L1440,8 L0,24 Z" fill="#00bec7"/>
+        <path d="M0,24 L960,24 L0,4 Z" fill="#1f2a52"/>
+    </svg>
+</footer>
+
+<script>
+/* ---------------- DATA ---------------- */
+const FINISH = 30;
+const ladders = {
+    3:  { to: 11, title: 'You checked against training.gov.au', text: 'You pasted the current unit into Copilot and checked its mapping line by line. Climb!' },
+    9:  { to: 18, title: 'You logged your currency straight away', text: 'You used Copilot to write up real industry work the same week, with photos and an invoice attached. Climb!' },
+    16: { to: 25, title: 'You kept the judgement human', text: 'Copilot drafted the feedback, and you made the competency decision against the marking guide. Climb!' }
+};
+const snakes = {
+    14: { to: 5,  title: 'You pasted student details into a public chatbot', text: 'Names, student numbers and work went into a free AI tool outside the college\'s systems. Slide!' },
+    22: { to: 13, title: 'You trusted Copilot\'s unit details', text: 'Copilot listed criteria from memory, and two came from a superseded version of the unit. Slide!' },
+    28: { to: 19, title: 'You skipped validation', text: 'Copilot rewrote your assessment tool and it went straight to students without review or version control. Slide!' }
+};
+const cardSquares = [4, 7, 10, 12, 15, 20, 24, 26];
+
+const cards = [
+    { area:'Electrotechnology', title:'Mapping an assessment to the unit', teacher:'Year 11 Electrotechnology trainer',
+      prompt:'Here are the current unit requirements from training.gov.au and my practical assessment task. Map each task question to the performance criteria and show any gaps in a table.',
+      context:'The trainer pasted the current unit straight from training.gov.au. Copilot produced a mapping table in two minutes. The trainer then checked every row against the unit before filing it.',
+      probe:'Where did Copilot get the unit details from, and who checked the result?',
+      who:'Compliance Manager', quote:'"That\'s exactly how I want mapping done. Current unit in, every line checked, and it\'s ready for validation."',
+      answer:'good', reality:'Copilot spotted two performance criteria that no question assessed. The trainer added a practical observation item and sent the updated tool for validation. Hours saved, and a gap fixed before audit.',
+      ask:'"Did I give Copilot the current unit, and have I checked every line of its mapping?"',
+      discuss:['Why does pasting the unit from training.gov.au matter so much?', 'What would you do if Copilot\'s mapping and your own reading disagreed?', 'Which of your own assessment tools could do with this check?'] },
+    { area:'Automotive', title:'Unit details "from memory"', teacher:'Year 12 Automotive trainer',
+      prompt:'List the performance criteria and knowledge evidence for the automotive servicing unit I\'m teaching this term.',
+      context:'The trainer didn\'t paste the unit. Copilot replied with a confident, well-formatted list. The trainer copied it straight into the assessment mapping document.',
+      probe:'How would Copilot know which version of the unit you\'re delivering?',
+      who:'Compliance Manager', quote:'"Units get updated and superseded. If it didn\'t come from training.gov.au, I can\'t sign off on it."',
+      answer:'risk', reality:'Two of the criteria came from an older, superseded version of the unit, and one was invented. The mapping looked professional but didn\'t match the unit on the scope of registration.',
+      ask:'"Where did this information come from, and is it the current version?"',
+      discuss:['Why does Copilot sound just as confident when it\'s wrong?', 'What should you always paste in before asking about a unit?', 'How would an auditor spot this kind of error?'] },
+    { area:'Mathematics', title:'Trade-based numeracy worksheet', teacher:'Year 11 Mathematics teacher',
+      prompt:'Create a 10-question practice worksheet on volume and capacity using plumbing examples like pipes and tanks. Include worked answers.',
+      context:'Copilot produced a great worksheet with real plumbing contexts. Before printing, the teacher worked through every answer by hand.',
+      probe:'What did the teacher do before the worksheet reached students?',
+      who:'Head of Mathematics', quote:'"Love the trade context. Students engage so much more. And yes, always check the answers."',
+      answer:'good', reality:'One worked answer had a unit conversion error (litres to cubic metres). The teacher fixed it before printing. Copilot saved an hour of writing, and the check took 10 minutes.',
+      ask:'"Have I checked every answer myself before students see it?"',
+      discuss:['Why are maths answers from AI worth checking every time?', 'How could trade contexts help your students engage?', 'What would have happened if students had found the error first?'] },
+    { area:'English', title:'Marking help from a free chatbot', teacher:'Year 11 English Studies teacher',
+      prompt:'[Pastes 25 student essays, with names and student numbers] Give each essay a mark out of 20 and write feedback.',
+      context:'Short on time, the teacher used a free public AI chatbot on their personal phone instead of the college\'s Copilot. The marks were copied into the markbook.',
+      probe:'Where did those student essays and names end up?',
+      who:'Compliance Manager', quote:'"Student work and names in a public tool? That\'s a privacy problem before we even talk about the marking."',
+      answer:'risk', reality:'Student names and work went into a public tool outside the college\'s systems, and the marks were the chatbot\'s judgement, not the teacher\'s. Both the privacy breach and the marking had to be dealt with.',
+      ask:'"Am I using the college\'s approved Copilot, and is the marking decision still mine?"',
+      discuss:['What\'s the difference between the college\'s Copilot with your work login and a free chatbot?', 'How could Copilot help with feedback without making the marking decision?', 'What should you remove from student work before using any AI tool?'] },
+    { area:'English', title:'Assessment notification', teacher:'Year 11 English Studies teacher',
+      prompt:'Using our assessment notification template and my dot points below, write a clear task notification for students. Keep the due date, weighting and outcomes exactly as I\'ve written them.',
+      context:'The teacher gave Copilot the college template and their own dot points, then sent the draft to the Head of Department for sign-off as usual.',
+      probe:'Who supplied the facts, and who signed off?',
+      who:'Head of Teaching & Learning', quote:'"Clear, on template, and through the normal approval process. Perfect."',
+      answer:'good', reality:'The notification was clearer and more student-friendly than last year\'s. The HOD checked the dates, weighting and outcomes against the assessment schedule before it went out.',
+      ask:'"Did I give Copilot the facts and the template, and has it been through our normal approval?"',
+      discuss:['Why tell Copilot to keep dates and weightings "exactly as written"?', 'Which of your regular documents could Copilot help you draft?', 'What still needs a human check, even on a simple notice?'] },
+    { area:'Construction', title:'Is this student competent?', teacher:'Year 12 Construction trainer',
+      prompt:'Here\'s a description and photos of a student\'s framing task. Is the student competent in this unit? Yes or no.',
+      context:'Copilot said "Yes, competent" with a neat explanation. The trainer recorded the result in the SMS.',
+      probe:'Who is allowed to make a competency judgement?',
+      who:'Compliance Manager', quote:'"Competency decisions belong to a qualified assessor, based on the evidence and the assessment tool. Not a chatbot."',
+      answer:'risk', reality:'The judgement must be made by a credentialled assessor against the marking guide and the unit. Copilot hadn\'t seen the assessment tool, and photos alone weren\'t sufficient evidence.',
+      ask:'"Am I making this decision against the assessment tool, or am I letting Copilot make it?"',
+      discuss:['How could Copilot help with this task without making the judgement?', 'What evidence does the marking guide actually require?', 'How would you explain this decision if a student appealed?'] },
+    { area:'All Trades', title:'Writing up industry currency', teacher:'Electrotechnology trainer',
+      prompt:'Turn my notes below about the switchboard upgrade I worked on last Saturday into an industry currency log entry. Link it to the units I teach and list the evidence I have.',
+      context:'The trainer did real paid work on the weekend, took photos and kept the invoice. Copilot turned rough notes into a clear log entry the same week.',
+      probe:'Is the activity real, and is the evidence on file?',
+      who:'Compliance Manager', quote:'"Real work, real evidence, logged straight away. That\'s what makes currency files easy at audit."',
+      answer:'good', reality:'The entry was clear, linked to the right units and backed by photos and an invoice. Writing it up took five minutes instead of being left until the end of the year.',
+      ask:'"Did this activity really happen, and is the evidence attached?"',
+      discuss:['Why is it easier to log currency the same week?', 'What counts as good evidence of industry currency?', 'What else could you log this way, like PD sessions?'] },
+    { area:'All Trades', title:'Filling gaps in a currency file', teacher:'Automotive trainer',
+      prompt:'My industry currency file is light this year. Write five realistic industry activities an automotive trainer would have done, with dates.',
+      context:'Copilot wrote five convincing activities. The trainer was tempted to drop them straight into the currency log before the audit.',
+      probe:'Did any of these activities actually happen?',
+      who:'Compliance Manager', quote:'"If it didn\'t happen, it can\'t go in the file. Let\'s plan some real currency activities instead."',
+      answer:'risk', reality:'This would be fabricated evidence, a serious integrity issue for the trainer and the RTO. The better prompt: "Suggest five industry currency activities I could realistically do this term."',
+      ask:'"Am I using Copilot to record what I did, or to invent what I didn\'t?"',
+      discuss:['How could you reword this prompt to make it a ladder, not a snake?', 'What are some quick, real ways to keep your currency up to date?', 'Why does fabricated evidence put the whole RTO at risk?'] },
+    { area:'Validation', title:'Validation meeting write-up', teacher:'Engineering trainer',
+      prompt:'Here are my rough notes from today\'s validation meeting. Write them up in our validation report template and list the agreed actions with owners and due dates.',
+      context:'Three trainers met to validate an assessment tool. Copilot turned messy notes into the college template, and every participant reviewed it before it was signed.',
+      probe:'Does the report reflect what was actually discussed?',
+      who:'Compliance Manager', quote:'"Notes from a real meeting, everyone checked it, actions have owners. That\'s solid validation evidence."',
+      answer:'good', reality:'The report matched the discussion, and one trainer corrected an action owner before signing. The actions went straight into the continuous improvement register.',
+      ask:'"Has everyone who was in the meeting checked this before it\'s signed?"',
+      discuss:['Why should every participant review the write-up?', 'What makes validation evidence strong at audit?', 'Where else could Copilot help turn notes into records?'] },
+    { area:'Mathematics', title:'Planning a reasonable adjustment', teacher:'Year 12 Mathematics teacher',
+      prompt:'[Pastes the full learning support plan, including the student\'s name, diagnosis and family details] Suggest reasonable adjustments for this student\'s next maths assessment.',
+      context:'The suggestions were helpful. But the full plan, with personal and health information, went into the prompt.',
+      probe:'Did Copilot need the student\'s name, diagnosis and family details to help?',
+      who:'Learning Support Coordinator', quote:'"Describe the need, not the student. \'A student who needs extra reading time\' gets you the same help."',
+      answer:'risk', reality:'Health and family information was shared when it wasn\'t needed. A de-identified prompt like "a Year 12 student who benefits from a reader and extra time" would have produced the same suggestions.',
+      ask:'"What\'s the least information Copilot needs to help me?"',
+      discuss:['How would you rewrite this prompt to protect the student?', 'Who decides on the final adjustments, and how are they recorded?', 'What other student information should stay out of prompts?'] },
+    { area:'English', title:'The AI detector score', teacher:'Year 11 English Studies teacher',
+      prompt:'Is this student essay written by AI? Give me a percentage.',
+      context:'An online AI detector said "87% likely AI". The teacher was about to issue an N-warning and record it as malpractice based on that score alone.',
+      probe:'How reliable is an AI detector score on its own?',
+      who:'Head of Teaching & Learning', quote:'"Detectors get it wrong, often. We follow our malpractice procedure: talk to the student, look at drafts, and gather evidence."',
+      answer:'risk', reality:'AI detectors are unreliable and can flag genuine student work. A score alone isn\'t evidence. The college procedure is to discuss the work with the student, check drafts and planning, and then decide.',
+      ask:'"What evidence do I have beyond the detector score?"',
+      discuss:['What would you look at to decide whether work is the student\'s own?', 'How might a false accusation affect a student?', 'How could task design make it easier to see student thinking?'] },
+    { area:'Plumbing', title:'Plain-English marking guide', teacher:'Year 11 Plumbing trainer',
+      prompt:'Rewrite the student instructions in this assessment in plain English for students with lower literacy. Do not change the tasks, criteria or evidence requirements.',
+      context:'Copilot simplified the wording. The trainer compared the old and new versions line by line, then submitted the change through the assessment review process.',
+      probe:'Did the assessment requirements stay the same, and was the change approved?',
+      who:'Compliance Manager', quote:'"Clearer instructions are great for fairness. Same requirements, version controlled and approved. Tick."',
+      answer:'good', reality:'Students understood the task better and fewer asked for clarification. The criteria didn\'t change, and the new version was approved, dated and filed.',
+      ask:'"Did I check that nothing changed except the wording, and has it been approved?"',
+      discuss:['Why tell Copilot exactly what it must not change?', 'How does plain English support fair assessment?', 'Why does version control matter for assessment tools?'] },
+    { area:'Mathematics', title:'Calculating final marks', teacher:'Year 12 Mathematics teacher',
+      prompt:'Here are 28 students\' raw marks for four tasks with weightings of 20, 30, 20 and 30. Calculate each student\'s weighted total.',
+      context:'Copilot returned a tidy table of totals. The teacher pasted them straight into the markbook without checking.',
+      probe:'How do you know the totals are right?',
+      who:'Head of Mathematics', quote:'"For marks that count, use a spreadsheet formula you can check, or check Copilot\'s working. Never paste and hope."',
+      answer:'risk', reality:'Three students\' totals were wrong because Copilot mixed up two columns. The error was only found when a student queried their rank. A checked spreadsheet formula would have caught it.',
+      ask:'"Can I show how every final mark was calculated?"',
+      discuss:['What\'s a safer way to use Copilot for calculations?', 'How could you spot-check a set of totals quickly?', 'Why does a calculation error matter more for HSC assessment marks?'] }
+];
+
+const TEAM_STYLES = [
+    { name:'Team Teal',  bg:'#00bec7', fg:'#1f2a52' },
+    { name:'Team White', bg:'#ffffff', fg:'#1f2a52' },
+    { name:'Team Sky',   bg:'#d2f0f0', fg:'#1f2a52' },
+    { name:'Team Steel', bg:'#abb5bf', fg:'#1f2a52' }
+];
+
+/* ---------------- STATE ---------------- */
+let teamCount = 2, teams = [], turn = 0, deck = [], busy = false, log = [];
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------------- SETUP ---------------- */
+function renderTeamPick() {
+    $('teams-pick').innerHTML = [1,2,3,4].map(n => `<button class="tp ${n===teamCount?'on':''}" onclick="teamCount=${n};renderTeamPick()">${n}</button>`).join('');
+}
+function showSetup() { switchScreen('s-setup'); renderTeamPick(); }
+function switchScreen(id) { ['s-setup','s-game','s-win'].forEach(s => $(s).classList.toggle('hidden', s!==id)); }
+
+function shuffle(a) { a = a.slice(); for (let i=a.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function startGame() {
+    teams = TEAM_STYLES.slice(0, teamCount).map(s => ({ ...s, pos:1, lives:2, right:0 }));
+    turn = 0; deck = shuffle(cards.map((_,i)=>i)); log = []; busy = false;
+    $('reflection').value = '';
+    switchScreen('s-game');
+    buildBoard();
+    renderDie(1);
+    addLog('Game on! First to square 30 wins.');
+    renderSide();
+}
+
+/* ---------------- BOARD ---------------- */
+function cellXY(n) {
+    const r = Math.floor((n-1)/6); let c = (n-1)%6; if (r%2===1) c = 5-c;
+    return { x:(c+0.5)*100, y:(4-r+0.5)*100 };
+}
+
+function buildBoard() {
+    const grid = $('grid'); grid.innerHTML = '';
+    for (let row=4; row>=0; row--) {
+        for (let col=0; col<6; col++) {
+            const c = row%2===1 ? 5-col : col;
+            const n = row*6 + c + 1;
+            const div = document.createElement('div');
+            let cls = (row+col)%2 ? 'a' : 'b', tag = '', ico = '';
+            if (cardSquares.includes(n)) { cls = 'card'; tag = 'Copilot Card'; ico = '<svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z" fill="#1f2a52"/><circle cx="19" cy="4" r="2" fill="#00bec7"/></svg>'; }
+            if (n===1) tag = 'Start';
+            if (n===FINISH) { cls = 'finish'; tag = 'Evidence!'; ico = '<svg viewBox="0 0 24 24" fill="none" stroke="#1f2a52" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z"/></svg>'; }
+            div.className = 'cell ' + cls;
+            div.innerHTML = `<span class="num">${n}</span>${ico?`<div class="ico">${ico}</div>`:''}${tag?`<span class="tag">${tag}</span>`:''}`;
+            grid.appendChild(div);
+        }
+    }
+    drawConnectors();
+    drawTokens();
+}
+
+function drawConnectors() {
+    let svg = '';
+    Object.entries(ladders).forEach(([from, l]) => {
+        const a = cellXY(+from), b = cellXY(l.to);
+        const dx = b.x-a.x, dy = b.y-a.y, len = Math.hypot(dx,dy), nx = -dy/len*14, ny = dx/len*14;
+        svg += `<line x1="${a.x+nx}" y1="${a.y+ny}" x2="${b.x+nx}" y2="${b.y+ny}" stroke="#00bec7" stroke-width="7" stroke-linecap="round"/>`;
+        svg += `<line x1="${a.x-nx}" y1="${a.y-ny}" x2="${b.x-nx}" y2="${b.y-ny}" stroke="#00bec7" stroke-width="7" stroke-linecap="round"/>`;
+        const rungs = Math.max(3, Math.floor(len/38));
+        for (let i=1;i<rungs;i++) { const t=i/rungs, px=a.x+dx*t, py=a.y+dy*t; svg += `<line x1="${px+nx}" y1="${py+ny}" x2="${px-nx}" y2="${py-ny}" stroke="#d2f0f0" stroke-width="4" stroke-linecap="round"/>`; }
+    });
+    Object.entries(snakes).forEach(([from, s]) => {
+        const a = cellXY(+from), b = cellXY(s.to);
+        const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+        const d = `M${a.x},${a.y} C ${mx+90},${a.y+30} ${mx-90},${b.y-30} ${b.x},${b.y}`;
+        svg += `<path d="${d}" fill="none" stroke="#17203f" stroke-width="17" stroke-linecap="round"/>`;
+        svg += `<path d="${d}" fill="none" stroke="#abb5bf" stroke-width="12" stroke-linecap="round"/>`;
+        svg += `<path d="${d}" fill="none" stroke="#1f2a52" stroke-width="3" stroke-dasharray="4 10" stroke-linecap="round"/>`;
+        svg += `<ellipse cx="${a.x}" cy="${a.y}" rx="16" ry="13" fill="#abb5bf" stroke="#17203f" stroke-width="3"/>`;
+        svg += `<circle cx="${a.x-6}" cy="${a.y-3}" r="3" fill="#1f2a52"/><circle cx="${a.x+6}" cy="${a.y-3}" r="3" fill="#1f2a52"/>`;
+        svg += `<path d="M${a.x} ${a.y+12} l-4 9 M${a.x} ${a.y+12} l4 9" stroke="#00bec7" stroke-width="2.5" stroke-linecap="round"/>`;
+    });
+    $('overlay-svg').innerHTML = svg;
+}
+
+function tokenOffset(i) {
+    const offs = [[-14,-14],[14,-14],[-14,14],[14,14]];
+    return teamCount === 1 ? [0,0] : offs[i];
+}
+
+function drawTokens() {
+    $('tokens').innerHTML = teams.map((t,i) => `<div class="token" id="tok-${i}" style="background:${t.bg};">${i+1}</div>`).join('');
+    teams.forEach((_,i) => placeToken(i));
+}
+
+function placeToken(i, slide=false) {
+    const el = $('tok-'+i), p = cellXY(teams[i].pos), o = tokenOffset(i);
+    el.classList.toggle('slide', slide);
+    el.style.left = ((p.x+o[0])/600*100)+'%';
+    el.style.top = ((p.y+o[1])/500*100)+'%';
+    document.querySelectorAll('.token').forEach((t,k) => t.classList.toggle('active', k===turn));
+}
+
+/* ---------------- SIDE PANEL ---------------- */
+function renderSide() {
+    const t = teams[turn];
+    $('turn-name').textContent = t.name;
+    $('turn-dot').style.background = t.bg;
+    $('turn-dot').textContent = turn+1;
+    $('team-list').innerHTML = teams.map((tm,i) => `
+        <div class="team-row ${i===turn?'now':''}">
+            <div class="dot" style="background:${tm.bg}">${i+1}</div>
+            <div class="nm">${tm.name}</div>
+            <div class="lives" title="Ask an Expert lifelines">${[0,1].map(k=>`<span class="life ${k>=tm.lives?'used':''}"></span>`).join('')}</div>
+            <div class="sq">Sq ${tm.pos}</div>
+        </div>`).join('');
+    $('log').innerHTML = log.map(l => `<div>${l}</div>`).join('');
+    document.querySelectorAll('.token').forEach((el,k) => el.classList.toggle('active', k===turn));
+}
+function addLog(msg) { log.unshift(msg); if (log.length>30) log.pop(); }
+
+/* ---------------- DICE ---------------- */
+const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function renderDie(v) { $('die').innerHTML = [...Array(9)].map((_,i)=>`<span class="pip ${PIPS[v].includes(i)?'on':''}"></span>`).join(''); }
+
+async function rollDice() {
+    if (busy) return;
+    busy = true; $('roll-btn').disabled = true;
+    const die = $('die'); die.classList.remove('rolling'); void die.offsetWidth; die.classList.add('rolling');
+    for (let i=0;i<8;i++) { renderDie(1+Math.floor(Math.random()*6)); await sleep(70); }
+    const v = 1+Math.floor(Math.random()*6); renderDie(v);
+    const t = teams[turn];
+    addLog(`${t.name} rolled a ${v}.`); renderSide();
+    await stepMove(turn, v);
+    await resolveSquare(turn, true);
+    if (teams[turn].pos >= FINISH) return win(turn);
+    turn = (turn+1) % teams.length;
+    renderSide();
+    busy = false; $('roll-btn').disabled = false;
+}
+
+async function stepMove(i, steps) {
+    const dir = Math.sign(steps);
+    for (let s=0; s<Math.abs(steps); s++) {
+        const next = teams[i].pos + dir;
+        if (next < 1 || next > FINISH) break;
+        teams[i].pos = next; placeToken(i); await sleep(240);
+    }
+    renderSide();
+}
+
+async function slideTo(i, to) {
+    teams[i].pos = to; placeToken(i, true); await sleep(950); placeToken(i); renderSide();
+}
+
+/* ---------------- SQUARE EVENTS ---------------- */
+async function resolveSquare(i, allowCard) {
+    const t = teams[i], p = t.pos;
+    if (p >= FINISH) return;
+    if (ladders[p]) {
+        const l = ladders[p];
+        await showEvent('ladder', l.title, l.text, `Climb from ${p} to ${l.to}`);
+        addLog(`${t.name} climbed a ladder to ${l.to}!`);
+        await slideTo(i, l.to);
+        burst(60);
+        return;
+    }
+    if (snakes[p]) {
+        const s = snakes[p];
+        await showEvent('snake', s.title, s.text, `Slide from ${p} down to ${s.to}`);
+        addLog(`${t.name} hit a snake and slid to ${s.to}.`);
+        await slideTo(i, s.to);
+        return;
+    }
+    if (allowCard && cardSquares.includes(p)) {
+        const correct = await playCard(i);
+        if (correct) { t.right++; await stepMove(i, 2); burst(120); }
+        else await stepMove(i, -3);
+        await resolveSquare(i, false);
+    }
+}
+
+function openModal(html) { $('mcard').innerHTML = html; $('modal').classList.remove('hidden'); const m=$('mcard'); m.style.animation='none'; void m.offsetWidth; m.style.animation=''; }
+function closeModal() { $('modal').classList.add('hidden'); }
+
+function showEvent(type, title, text, move) {
+    return new Promise(res => {
+        const ladderIco = '<svg class="event-ico" viewBox="0 0 46 46"><line x1="15" y1="40" x2="15" y2="6" stroke="#00bec7" stroke-width="4"/><line x1="31" y1="40" x2="31" y2="6" stroke="#00bec7" stroke-width="4"/><line x1="15" y1="14" x2="31" y2="14" stroke="#1f2a52" stroke-width="3"/><line x1="15" y1="23" x2="31" y2="23" stroke="#1f2a52" stroke-width="3"/><line x1="15" y1="32" x2="31" y2="32" stroke="#1f2a52" stroke-width="3"/></svg>';
+        const snakeIco = '<svg class="event-ico" viewBox="0 0 46 46"><path d="M12 10 C 40 14, 6 30, 34 38" fill="none" stroke="#abb5bf" stroke-width="7" stroke-linecap="round"/><circle cx="12" cy="10" r="7" fill="#abb5bf"/><circle cx="10" cy="9" r="1.8" fill="#1f2a52"/><circle cx="14" cy="9" r="1.8" fill="#1f2a52"/></svg>';
+        openModal(`
+            <div class="mhead ${type==='ladder'?'teal':'grey'}"><span class="k">${type==='ladder'?'Ladder!':'Snake!'}</span><span class="who">${teams[turn].name}</span></div>
+            <div class="mbody center">
+                ${type==='ladder'?ladderIco:snakeIco}
+                <div class="res-big">${title}</div>
+                <p class="m-ctx">${text}</p>
+                <div class="res-move">${move}</div>
+                <button class="ok" id="ev-ok">${type==='ladder'?'Climb!':'Slide...'}</button>
+            </div>`);
+        $('ev-ok').onclick = () => { closeModal(); res(); };
+    });
+}
+
+function playCard(i) {
+    return new Promise(res => {
+        if (!deck.length) deck = shuffle(cards.map((_,k)=>k));
+        const c = cards[deck.pop()], t = teams[i];
+        openModal(`
+            <div class="mhead navy"><span class="k">Copilot Card</span><span class="who">${t.name}</span></div>
+            <div class="mbody">
+                <div><div class="m-area">${c.area}</div><div class="m-title">${c.title}</div></div>
+                <div class="who-line">${c.teacher}</div>
+                <div class="prompt-box"><span>The prompt</span>${c.prompt}</div>
+                <p class="m-ctx">${c.context}</p>
+                <div class="probe"><span>Think about it</span>${c.probe}</div>
+                <div id="human-slot"></div>
+                <button class="ask" id="ask-btn" ${t.lives?'':'disabled'}>Ask an Expert (${t.lives} left)</button>
+                <div class="choices">
+                    <button class="ch ch-cel" id="c-cel">Good Practice<small>Copilot used well</small></button>
+                    <button class="ch ch-inv" id="c-inv">Compliance Risk<small>Stop and fix it</small></button>
+                </div>
+            </div>`);
+        $('ask-btn').onclick = () => {
+            if (!t.lives) return;
+            t.lives--; renderSide();
+            $('human-slot').innerHTML = `<div class="human"><div class="hw">${c.who}</div><div class="hq">${c.quote}</div></div>`;
+            $('ask-btn').disabled = true; $('ask-btn').textContent = `Ask an Expert (${t.lives} left)`;
+        };
+        const decide = choice => {
+            const ok = choice === c.answer;
+            addLog(`${t.name} ${ok?'made the right call':'got fooled'} on "${c.title}".`);
+            openModal(`
+                <div class="mhead ${ok?'teal':'navy'}"><span class="k">${ok?'Right Call!':'Not Quite!'}</span><span class="who">${t.name}</span></div>
+                <div class="mbody">
+                    <div class="center">
+                        <div class="res-big">${ok ? (c.answer==='risk'?'Nice catch, that\'s a compliance risk!':'Spot on, Copilot done right!') : (c.answer==='risk'?'That one wouldn\'t survive an audit!':'Too cautious this time!')}</div>
+                        <div class="res-move">${ok?'Move forward 2 squares':'Move back 3 squares'}</div>
+                    </div>
+                    <div class="blk blk-real"><div class="lb">What happened</div><p>${c.reality}</p></div>
+                    <div class="blk blk-ask"><div class="lb">The question to ask yourself</div><p>${c.ask}</p></div>
+                    <div class="blk blk-talk"><div class="lb">Talk about it as a team</div><ul>${c.discuss.map(q=>`<li>${q}</li>`).join('')}</ul></div>
+                    <button class="ok" id="res-ok">${ok?'Move Forward':'Move Back'}</button>
+                </div>`);
+            if (ok) burst(80);
+            $('res-ok').onclick = () => { closeModal(); res(ok); };
+        };
+        $('c-cel').onclick = () => decide('good');
+        $('c-inv').onclick = () => decide('risk');
+    });
+}
+
+/* ---------------- WIN ---------------- */
+function win(i) {
+    const t = teams[i];
+    switchScreen('s-win');
+    $('win-name').textContent = `${t.name} wins!`;
+    $('win-sub').textContent = `First to square 30, with ${t.right} right call${t.right===1?'':'s'} on the Copilot Cards.`;
+    burst(200); setTimeout(()=>burst(160), 450);
+}
+
+/* ---------------- CONFETTI ---------------- */
+const cv = $('confetti'), ctx = cv.getContext('2d'); let bits = [], anim = false;
+function size() { cv.width = innerWidth; cv.height = innerHeight; } addEventListener('resize', size); size();
+function burst(n) {
+    const cols = ['#00bec7','#d2f0f0','#ffffff','#abb5bf'];
+    for (let k=0;k<n;k++) bits.push({ x:innerWidth/2+(Math.random()-.5)*240, y:innerHeight*.4, vx:(Math.random()-.5)*16, vy:-Math.random()*14-4, w:6+Math.random()*6, h:8+Math.random()*8, r:Math.random()*3, vr:(Math.random()-.5)*.3, c:cols[k%4], life:0 });
+    if (!anim) { anim = true; requestAnimationFrame(tick); }
+}
+function tick() {
+    ctx.clearRect(0,0,cv.width,cv.height);
+    bits.forEach(b => { b.vy+=.4; b.x+=b.vx; b.y+=b.vy; b.r+=b.vr; b.life++; ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.r); ctx.fillStyle=b.c; ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h); ctx.restore(); });
+    bits = bits.filter(b => b.y < cv.height+40 && b.life < 220);
+    if (bits.length) requestAnimationFrame(tick); else { anim=false; ctx.clearRect(0,0,cv.width,cv.height); }
+}
+
+renderTeamPick();
+</script>
+</body>
+</html>
